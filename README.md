@@ -1,14 +1,32 @@
-# State of Data Brasil — Desigualdades de Gênero (2021–2024)
+# State of Data Brasil — Desigualdades de Gênero (2021–2025)
 
-Análise longitudinal das edições 2021–2024 do **State of Data Brasil**, investigando como gênero se relaciona com remuneração, senioridade e acesso a cargos de liderança no mercado de dados brasileiro. O projeto combina EDA, inferência estatística, modelagem preditiva com análise de equidade (Fairlearn) e explicabilidade via SHAP.
+Análise longitudinal das cinco edições (2021–2025) do **State of Data Brasil**, investigando como gênero se relaciona com remuneração, senioridade e acesso a cargos de liderança no mercado de dados brasileiro, e se o uso de IA generativa muda esse quadro. O projeto combina EDA, inferência estatística, modelagem preditiva com avaliação de equidade (Fairlearn) e explicabilidade via SHAP.
+
+Este repositório é a base computacional da dissertação *Desigualdades de gênero na ciência de dados: um pipeline computacional baseado em aprendizado de máquina e IA explicável* (PPGCC/CEFET-RJ).
+
+> Os resultados são **associativos e observacionais**: o *survey* é de participação voluntária, cada edição é respondida por pessoas diferentes e nenhum teste ou modelo aqui estabelece causalidade.
 
 ---
 
 ## Perguntas de Pesquisa
 
-**P1 — Comportamental (2023–2024):** Homens e mulheres adotam ferramentas de IA generativa de formas diferentes? Em que tipo de uso e contextos?
+**P1 — Comportamental (2023–2025):** homens e mulheres adotam ferramentas de IA generativa de formas diferentes? Em que tipo de uso e em que contextos?
 
-**P2 — Estrutural (2021–2024):** A composição de cargos, distribuição salarial e acesso à senioridade mudaram ao longo dos quatro anos, e essa mudança afeta os gêneros de forma distinta?
+**P2 — Estrutural (2021–2025):** a composição de cargos, a distribuição salarial e o acesso à senioridade e à liderança mudaram ao longo dos cinco anos, e essa mudança afeta os gêneros de forma distinta?
+
+---
+
+## Início rápido
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+jupyter lab state_of_data_genero.ipynb      # Run All
+```
+
+**Dados.** O notebook lê `data/state_of_data_2021.csv` … `data/state_of_data_2025.csv`. A edição de 2025 não vem das fontes públicas usadas nas edições anteriores: o CSV está no repositório [`tomorrow`](https://github.com/julliebelmonte/tomorrow) em `data/raw/state_of_data_2025.csv`. Copie-o para `data/state_of_data_2025.csv` antes de rodar.
+
+**Reprodutibilidade.** Os resultados foram gerados com as versões de `requirements.txt`. **Não use pandas 3.x**: ele muda o tratamento de strings e de ausentes e altera os resultados da modelagem (por exemplo, o sinal do ΔF1 da ablação salarial). Com `scikit-learn==1.5.2`, `xgboost==2.1.4` e `SEED = 42`, uma nova execução reproduz as tabelas abaixo.
 
 ---
 
@@ -17,180 +35,186 @@ Análise longitudinal das edições 2021–2024 do **State of Data Brasil**, inv
 ```
 stateofdata/
 ├── data/
-│   ├── state_of_data_2021.csv
-│   ├── state_of_data_2022.csv
-│   ├── state_of_data_2023.csv
-│   ├── state_of_data_2024.csv
-│   ├── df_train.parquet          # 2021–2023 (gerado pela Seção 1)
-│   └── df_test.parquet           # 2024 (gerado pela Seção 1)
-├── figures/                      # Gráficos exportados (PNG, DPI 150)
-├── state_of_data_genero.ipynb    # Notebook principal
-├── df_full.xlsx                  # Dataset completo pós-processamento
-├── resultados_estatisticos.xlsx  # Tabelas dos testes estatísticos
+│   ├── state_of_data_2021.csv … state_of_data_2025.csv   # microdados brutos
+│   ├── df_full.parquet           # base tratada completa (2021–2025)
+│   ├── df_train.parquet          # treino: 2021–2024
+│   └── df_test.parquet           # teste: 2025
+├── figures/                      # gráficos exportados (PNG)
+├── state_of_data_genero.ipynb    # notebook principal
+├── resultados_estatisticos.xlsx  # tabelas dos testes H1–H6
+├── equidade_consolidada.xlsx     # equidade por gênero (A e B, três alvos)
+├── desempenho_global.xlsx        # acurácia e F1-macro globais no teste
+├── requirements.txt              # versões fixadas
 └── README.md
 ```
 
----
-
-## Pré-requisitos
-
-Python 3.9+
-
-```bash
-pip install pandas numpy plotly matplotlib seaborn scipy statsmodels \
-            scikit-learn xgboost shap fairlearn openpyxl pyarrow nbformat
-```
+Os arquivos `.xlsx`, `.parquet` e as figuras são **gerados** pelo notebook.
 
 ---
 
 ## Visão Geral do Notebook
 
-| Seção | Título | Descrição |
-|-------|--------|-----------|
-| **0** | Configurações | Imports, constantes, mapeamentos, engenharia de features de IA e paleta de cores |
-| **1** | Pré-processamento | Pipeline de limpeza, unificação dos 4 anos e criação de targets salariais agrupados |
-| **2** | EDA | 10 visualizações interativas (Plotly): gênero e regional |
-| **3** | Estatística Inferencial | Hipóteses H1–H6 com qui-quadrado, Mann-Whitney, Spearman, regressão logística |
-| **4** | Modelagem (ML) | Treino/CV/avaliação com análise de equidade por gênero via Fairlearn |
-| **5** | Explicabilidade (SHAP) | Importância de features global e por gênero, com destaque para variáveis de IA |
+| Seção | Conteúdo |
+|-------|----------|
+| **0** | Imports, carregamento dos 5 anos, mapeamentos de colunas e categorias, engenharia das *features* de IA |
+| **1** | Pré-processamento: harmonização, auditoria de categorias, construção da base e *split* temporal |
+| **2** | EDA (Plotly) e **2.11**: figuras estáticas para o texto (matplotlib, 200 dpi) |
+| **3** | Estatística inferencial: hipóteses H1–H6 |
+| **4** | Modelagem preditiva: Modelo A vs. B, ablação, equidade e sensibilidade |
+| **5** | Explicabilidade (SHAP): global, por gênero e *beeswarm* |
 
 ---
 
-## Seção 0 — Configurações
+## Seção 0 — Configuração e harmonização
 
-Define toda a infraestrutura de mapeamento e engenharia de features:
+- **`COLUMN_MAPPING`** — normaliza os nomes de colunas entre as edições (os esquemas divergem). Há uma entrada por ano, inclusive 2025.
+- **`IA_COLS_RAW`** — colunas brutas de IA generativa por ano (2023, 2024 e 2025).
+- **`engenharia_ia()`** — cria 7 *features* binárias `ia_*`: não usa IA, IA gratuita, IA paga com recursos próprios, IA paga pela empresa, Copilot/IA para código, IA como prioridade alta da empresa e uso difuso na organização.
+- **`FAIXA_SALARIAL_MAP / ORDEM`** — padroniza e ordena as 12 faixas (R$1k a R$40k+). A faixa "menos de R$1.000", nova em 2025, entra em R$1k–2k.
+- **`CARGO_MAP`, `AREA_FORMACAO_MAP`, `REGIAO_MAP`, `SITUACAO_MAP`, `MODALIDADE_MAP`** — normalizações auxiliares.
+- **Constantes:** `SEED = 42`, `ALPHA = 0.05`, `ANOS`, `ANO_TESTE = '2025'`, `ANOS_IA = ['2023','2024','2025']`, `ANOS_IA_TREINO = ['2023','2024']`.
 
-- **`COLUMN_MAPPING`** — normaliza nomes de colunas entre os 4 anos (esquemas divergem entre edições)
-- **`IA_COLS_RAW`** — colunas brutas de IA generativa disponíveis em 2023 e 2024
-- **`engenharia_ia()`** — cria 7 features binárias (`ia_*`) a partir das colunas brutas: uso individual (não usa / gratuita / paga bolso próprio / paga pela empresa / Copilot), prioridade estratégica da empresa e uso difuso na organização
-- **`IA_FEATURES_MODELO_B`** — lista das 7 features de IA usadas no Modelo B
-- **`FAIXA_SALARIAL_MAP / ORDEM`** — padronização e ordenação ordinal das 12 faixas (R$1k a R$40k+)
-- **`CARGO_MAP`** — consolida ~30 variações em 8 categorias (Analista, Engenheiro, Cientista de Dados, etc.)
-- **`AREA_FORMACAO_MAP`, `REGIAO_MAP`, `SITUACAO_MAP`, `MODALIDADE_MAP`** — normalizações auxiliares
-- **Constantes globais:** `SEED = 42`, `ALPHA = 0.05`, paletas de cores por gênero e região
+### Harmonização da edição 2025
+
+A edição de 2025 renumerou colunas e alterou categorias. O *pipeline* trata isso de forma explícita:
+
+- **Falha ruidosa.** `build_year_dataframe` levanta `ColunaAusenteError` se uma coluna esperada não existir, em vez de descartá-la em silêncio.
+- **Auditoria de categorias.** `auditar_categorias()` lista valores não mapeados de faixa salarial, escolaridade, nível e tempo de experiência antes do pré-processamento.
+- **Categorias novas:** "Especialista/Staff+" (só 2025) fica fora do alvo de senioridade; "Pós-graduação" equivale a especialização *lato sensu*; "Outro" e "Prefiro não informar" em gênero são removidos (análise binária).
+- **Deriva de significado.** A opção de IA para código passou a citar Copilot, Cursor e Claude Code, e a pergunta de uso gratuito passou a admitir múltiplas respostas. Os **níveis** de adoção de IA não são comparáveis entre anos; compara-se a diferença entre gêneros dentro de cada ano.
 
 ---
 
 ## Seção 1 — Pré-processamento
 
-Pipeline modular com quatro funções:
-
-- **`build_year_dataframe(df_raw, year)`** — seleciona e renomeia colunas para esquema unificado; injeta features de IA em 2023/2024
-- **`preprocess(df)`** — aplica transformações por variável (ver tabela abaixo)
-- **`criar_targets_salariais(df)`** — cria versões agrupadas da faixa salarial para experimentos de sensibilidade
-- **`run_pipeline(dfs_raw)`** — executa as etapas para todos os anos e exporta os artefatos
+| Função | Papel |
+|--------|-------|
+| `build_year_dataframe(df_raw, year)` | seleciona e renomeia colunas para o esquema unificado; injeta as *features* de IA a partir de 2023 |
+| `auditar_categorias(...)` | auditoria de categorias não reconhecidas |
+| `preprocess(df)` | transformações por variável (tabela abaixo) |
+| `criar_targets_salariais(df)` | versões agrupadas da faixa salarial |
+| `run_pipeline(dfs_raw)` | executa tudo e exporta os `.parquet` |
 
 | Variável | Transformação |
 |----------|--------------|
-| `genero` | Filtra apenas "Masculino" e "Feminino" |
-| `faixa_salarial` | Padroniza texto e converte para Categorical ordinal (12 faixas) |
-| `faixa_salarial_3` | Agrupamento em 3 classes: Baixa / Média / Alta |
-| `faixa_salarial_bin` | Binário: Alta (≥ R$12k) vs. demais |
-| `nivel` | Categorical ordinal: Júnior → Pleno → Sênior (Gestor excluído do ML — ver decisões metodológicas) |
-| `gestor` | Binarizado: Sim → 1, Não → 0 |
-| `nivel_ensino` | Categorical ordinal (6 níveis) |
-| `cargo` | Consolidado via `CARGO_MAP` (8 categorias) |
-| `regiao` | Normalizado; "Exterior" e "Prefiro não informar" removidos |
-| `situacao` | Categorias consolidadas via `SITUACAO_MAP` |
-| `modalidade` | Normalizado via `MODALIDADE_MAP` |
+| `genero` | mantém apenas "Masculino" e "Feminino" |
+| `faixa_salarial` | texto padronizado, *Categorical* ordinal (12 faixas) |
+| `faixa_salarial_3` / `_bin` | 3 classes (Baixa/Média/Alta) / binário (Alta ≥ R$12k vs. demais) |
+| `nivel` | ordinal Júnior → Pleno → Sênior; gestores têm `nivel` ausente |
+| `nivel_eda` | só para gráficos: `nivel`, com "Gestor" reconstruído a partir de `gestor == 1` |
+| `gestor` | binário (1 = sim); ausências preservadas como NaN |
+| `nivel_ensino` | ordinal (6 níveis) |
+| `cargo` | consolidado via `CARGO_MAP` |
+| `regiao` | normalizada; "Exterior" e "Prefiro não informar" ficam sem região (o registro permanece) |
+| `situacao` | consolidada via `SITUACAO_MAP`; desempregados e apenas estudantes removidos |
 
-**Artefatos exportados:** `df_full.parquet` (completo), `df_train.parquet` (2021–2023), `df_test.parquet` (2024).
+**Desenho temporal.** Treino = 2021–2024 (15.796 registros); teste = 2025 (3.228). Base completa: 19.024 registros (4.335 mulheres, 14.689 homens). Para a ablação, usa-se a **coorte de IA**: treino 2023–2024, teste 2025, o que elimina a ausência estrutural das *features* de IA em 2021–2022.
 
 ---
 
 ## Seção 2 — EDA
 
-10 visualizações interativas (Plotly), sem redundância entre si.
+Dez visualizações interativas (Plotly) e, na **seção 2.11**, as versões estáticas para publicação, salvas em `figures/`:
 
-| Subseção | Pergunta |
-|----------|----------|
-| 2.1 | Evolução da representatividade feminina (2021–2024) |
-| 2.2 | Distribuição de senioridade por gênero e ano |
-| 2.3 | Distribuição de cargos por gênero |
-| 2.4 | Diferença salarial entre gêneros |
-| 2.5 | Nível de escolaridade por gênero |
-| 2.6 | Área de formação predominante por gênero |
-| 2.7 | Tempo de experiência em dados por gênero |
-| 2.8 | Modalidade de trabalho por gênero |
-| 2.9 | Adoção de ferramentas de IA generativa por gênero |
-| 2.10 | Representatividade feminina comparada entre as 5 regiões brasileiras |
+`fig_evolucao_genero`, `fig_senioridade_genero`, `fig_cargo_genero`, `fig_salarial_genero`, `fig_escolaridade_genero`, `fig_area_formacao_genero`, `fig_experiencia_genero`, `fig_modalidade_genero`, `fig_salarial_regiao`, `fig_ia_genero`.
+
+Padrão dessas figuras: barras horizontais, os dois gêneros em todas (Feminino em vinho, Masculino em azul), percentual calculado dentro de cada gênero em cada ano.
 
 ---
 
 ## Seção 3 — Estatística Inferencial
 
-Seis hipóteses testadas; todos os resultados exportados para `resultados_estatisticos.xlsx`.
+Todos os resultados vão para `resultados_estatisticos.xlsx`. O critério de decisão é duplo: significância **e** tamanho de efeito.
 
-| Hipótese | Teste | Métrica de efeito |
-|----------|-------|-------------------|
-| H1/H2 — Associação gênero × cargo/nível/região/formação | Qui-quadrado | V de Cramér |
-| H3 — Diferença salarial entre gêneros | Mann-Whitney U (two-sided) | rank-biserial r |
-| H4 — Senioridade/experiência × remuneração | Correlação de Spearman + Fisher's z | ρ (rho) |
-| H5 — Tendência temporal da participação feminina | Regressão logística + Cochran-Armitage | OR, IC 95%, McFadden R² |
-| H6 — Adoção de IA por gênero (2023–2024) | Qui-quadrado + IC de Wilson | V de Cramér, gap em pp |
+| Hipótese | Teste | Efeito |
+|----------|-------|--------|
+| H1/H2 — gênero × senioridade / cargo e demais variáveis estruturais | Qui-quadrado | V de Cramér (com correção de viés) |
+| H3 — diferença salarial | Mann-Whitney U (bicaudal), com robustez em 3 granularidades | *r* rank-biserial |
+| H4 — senioridade/experiência × salário | Spearman + *z* de Fisher | ρ |
+| H5 — tendência da participação feminina | Regressão logística + Cochran-Armitage | OR, IC 95%, McFadden R² |
+| H6 — adoção de IA por gênero (2023–2025) | Qui-quadrado + IC de Wilson | V de Cramér, gap em pp |
 
 ---
 
 ## Seção 4 — Modelagem Preditiva
 
-### Variáveis-alvo
+### Alvos centrais (`TARGETS_CENTRAIS`)
 
-| Target | Tipo | Descrição |
-|--------|------|-----------|
-| `faixa_salarial` | Multiclasse ordinal | 12 faixas de R$1k a R$40k+ |
-| `faixa_salarial_3` | Multiclasse | 3 classes agrupadas: Baixa / Média / Alta |
-| `faixa_salarial_bin` | Binária | Alta (≥ R$12k) vs. demais |
-| `nivel` | Multiclasse ordinal | Júnior · Pleno · Sênior |
-| `gestor` | Binária | Atua ou não como gestor/a |
+| Alvo | Tipo | Descrição |
+|------|------|-----------|
+| `gestor` | binário | ocupa cargo de gestão |
+| `nivel` | multiclasse (3) | Júnior · Pleno · Sênior |
+| `faixa_salarial_bin` | binário | Alta (≥ R$12k) vs. demais |
 
-Os experimentos centrais utilizam `TARGETS_CENTRAIS = ['gestor', 'nivel', 'faixa_salarial_bin']` com o estimador XGBoost.
+Os alvos `faixa_salarial` (12 faixas) e `faixa_salarial_3` entram apenas no experimento de sensibilidade (4.7).
 
-### Dois modelos comparados
+### Modelos comparados
 
-| Modelo | Features | Objetivo |
-|--------|----------|---------|
-| **A** (baseline) | 9 features estruturais | Estrutura base do mercado |
-| **B** | Features estruturais + 7 features de IA (`ia_*`) | Mede se uso de IA generativa é preditor relevante |
+| Modelo | *Features* | Pergunta |
+|--------|-----------|----------|
+| **A** (*baseline*) | 9 estruturais | desempenho só com a estrutura do mercado |
+| **B** | A + 7 de IA (`ia_*`) | a IA generativa acrescenta informação preditiva? |
 
-### Algoritmos e seleção
+### Estimador fixo
 
-Três algoritmos avaliados por target: **Logistic Regression**, **Random Forest** (200 estimadores) e **XGBoost** (200 estimadores). Seleção via cross-validation estratificado (5 folds, F1-macro). O melhor modelo em CV é retreinado no conjunto completo de treino e avaliado em 2024.
+O estimador central é sempre o **XGBoost** (200 árvores), para que a diferença entre A e B seja atribuível às *features* e não ao algoritmo. Logistic Regression e Random Forest rodam apenas em validação cruzada estratificada de 5 *folds*, como **verificação de estabilidade**, e não como seleção de modelo.
 
-### Pré-processamento das features
+### Ablação (4.5)
 
-`ColumnTransformer` com imputação mediana + `StandardScaler` para numéricas, e imputação moda + `OneHotEncoder` (`handle_unknown='ignore'`) para categóricas.
+ΔF1 = F1(B) − F1(A) na coorte de IA, com IC 95% por *bootstrap* pareado (1.000 réplicas) e ΔGap M−F.
 
-### Análise de equidade (Fairlearn)
+### Equidade (4.6)
 
-Para cada target central, a análise de equidade reporta:
+Por gênero: F1-macro, precisão, *recall* e FNR; `Equal Opportunity Difference`, `Demographic Parity Difference` (Fairlearn) e gap de F1 (M−F). Também exporta o desempenho global (`desempenho_global.xlsx`).
 
-- **F1-macro por gênero** — identifica viés de desempenho entre grupos
-- **`demographic_parity_difference`** — diferença na taxa de predição positiva entre gêneros
-- **`equalized_odds_difference`** — diferença nas taxas de verdadeiro positivo e falso positivo entre gêneros
+### Vazamento por ramificação do questionário
+
+A Parte 3 do questionário é exibida só a gestores e a Parte 4 só a não gestores. Por isso, para o alvo `gestor`, seis das sete *features* de IA, além de `nivel` e `cargo`, são excluídas (a taxa de resposta delas funcionaria como *proxy* do alvo). Só `ia_org_uso_difuso`, construída a partir das duas partes, é mantida. No alvo salarial, que mistura os dois grupos, as *features* respondidas por só um grupo permanecem e podem carregar informação sobre o papel do respondente (ver limitações).
 
 ---
 
 ## Seção 5 — Explicabilidade (SHAP)
 
-### 5.1 SHAP global: Modelo A vs. Modelo B
+- **5.1 SHAP global:** `TreeExplainer` sobre a coorte de IA, amostra de até 200 observações, agregação por variável original (média do valor absoluto entre classes) e normalização para soma 1; as *features* de IA aparecem em laranja.
+- **5.2 SHAP por gênero:** *ranking* separado para homens e mulheres e correlação de Spearman entre os dois rankings.
+- **5.3 Modelo A vs. B:** painéis lado a lado.
+- **5.4 *Beeswarm* por gênero:** gráficos de enxame (amostra de 400) para senioridade e faixa salarial.
 
-Para cada target central (Modelo A e B):
+---
 
-1. Transforma o conjunto de teste com o pré-processador treinado
-2. Amostra até 200 observações (performance)
-3. Calcula SHAP via `TreeExplainer` (RF/XGBoost)
-4. Para multiclasse, agrega pela média dos valores absolutos entre classes e normaliza para soma = 1
-5. Plota top-15 features; no Modelo B, features de IA são destacadas em laranja
+## Principais resultados (execução com a edição 2025)
 
-A função `plot_shap_bar` gera painéis lado a lado (A vs. B) para comparação direta do impacto das features de IA.
+| Item | Resultado |
+|------|-----------|
+| Participação feminina | 18,5% (2021), 24,2%, 23,6%, 23,7%, 21,9% (2025) |
+| H3 — diferença salarial | significativa em todos os anos; *r* entre 0,11 e 0,14 (pequeno) |
+| H4 — trajetória × salário | ρ forte para ambos (senioridade ≈ 0,72; experiência ≈ 0,63–0,64); sem diferença entre gêneros (Fisher) |
+| H5 — tendência temporal | OR = 1,026 (IC 95% 0,999–1,054; p = 0,061): não significativa |
+| H6 — IA | maiores diferenças em IA paga com recursos próprios e uso difuso na organização |
 
-### 5.2 SHAP por gênero + correlação de Spearman entre rankings
+**Ablação (coorte de IA, teste 2025)**
 
-Para cada target central:
+| Alvo | F1 A | F1 B | ΔF1 | IC 95% |
+|------|------|------|-----|--------|
+| Gestor/a | 0,662 | 0,657 | −0,005 | [−0,017; +0,007] |
+| Senioridade | 0,603 | 0,620 | +0,016 | [+0,0004; +0,033] |
+| Alta remuneração | 0,780 | 0,789 | +0,009 | [−0,005; +0,022] |
 
-1. Calcula SHAP separadamente para respondentes masculinos e femininos
-2. Plota top-12 features para cada grupo (cores distintas por gênero; features de IA em laranja)
-3. Computa correlação de Spearman entre os rankings de importância dos dois grupos, reportando ρ, p-valor e interpretação qualitativa (Alta / Moderada / Baixa concordância)
+**Equidade (split completo, teste 2025):** em senioridade o F1 é menor para mulheres (A: 0,595 vs. 0,635; B: 0,598 vs. 0,623); em gestor e alta remuneração não há desvantagem feminina, mas o subgrupo feminino do teste é pequeno (493–696) e as métricas não têm IC.
 
+---
 
+## Limitações
 
+- *Survey* voluntário, com autosseleção; cortes transversais repetidos, sem trajetórias individuais.
+- Gênero binário; sem recortes interseccionais (raça, classe).
+- Faixas salariais **nominais**, sem correção pela inflação: comparações entre gêneros dentro do ano são válidas; o nível de renda entre anos não.
+- As perguntas sobre IA mudaram de enunciado em 2025; compare diferenças entre gêneros, não níveis entre anos.
+- No alvo salarial, *features* de IA respondidas só por gestores ou só por não gestores funcionam em parte como indicador de papel.
+- ΔF1 e gaps de equidade dependem de subgrupos femininos pequenos; os gaps de equidade não têm IC.
+
+---
+
+## Citação
+
+Se usar este código, cite a dissertação (BELMONTE DE AGUIAR, J. *Desigualdades de gênero na ciência de dados: um pipeline computacional baseado em aprendizado de máquina e IA explicável*. Dissertação de Mestrado, PPGCC/CEFET-RJ, 2026/2027) e o *State of Data Brasil* (Data Hackers e Bain & Company).
