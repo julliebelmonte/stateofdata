@@ -1,0 +1,17 @@
+# Versões com as quais o notebook foi executado de ponta a ponta (Python 3.11–3.13).
+# ATENÇÃO: não use pandas 3.x — ele muda o tratamento de strings/ausentes e altera os resultados da modelagem.
+pandas==2.2.3
+numpy==2.1.3
+scipy==1.14.1
+scikit-learn==1.5.2
+xgboost==2.1.4
+shap==0.46.0
+statsmodels==0.14.4
+fairlearn==0.11.0
+matplotlib==3.9.2
+seaborn==0.13.2
+plotly==5.24.1
+pyarrow==18.1.0
+openpyxl==3.1.5
+nbformat==5.10.4
+jupyter
