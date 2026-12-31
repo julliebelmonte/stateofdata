@@ -2,9 +2,8 @@
 
 Análise longitudinal das cinco edições (2021–2025) do **State of Data Brasil**, investigando como gênero se relaciona com remuneração, senioridade e acesso a cargos de liderança no mercado de dados brasileiro, e se o uso de IA generativa muda esse quadro. O projeto combina EDA, inferência estatística, modelagem preditiva com avaliação de equidade (Fairlearn) e explicabilidade via SHAP.
 
-Este repositório é a base computacional da dissertação *Desigualdades de gênero na ciência de dados: um pipeline computacional baseado em aprendizado de máquina e IA explicável* (PPGCC/CEFET-RJ).
+Este repositório é a base computacional da dissertação *Desigualdades de gênero na ciência de dados: um pipeline computacional baseado em aprendizado de máquina e IA explicável*.
 
-> Os resultados são **associativos e observacionais**: o *survey* é de participação voluntária, cada edição é respondida por pessoas diferentes e nenhum teste ou modelo aqui estabelece causalidade.
 
 ---
 
@@ -118,8 +117,6 @@ Dez visualizações interativas (Plotly) e, na **seção 2.11**, as versões est
 
 `fig_evolucao_genero`, `fig_senioridade_genero`, `fig_cargo_genero`, `fig_salarial_genero`, `fig_escolaridade_genero`, `fig_area_formacao_genero`, `fig_experiencia_genero`, `fig_modalidade_genero`, `fig_salarial_regiao`, `fig_ia_genero`.
 
-Padrão dessas figuras: barras horizontais, os dois gêneros em todas (Feminino em vinho, Masculino em azul), percentual calculado dentro de cada gênero em cada ano.
-
 ---
 
 ## Seção 3 — Estatística Inferencial
@@ -204,16 +201,6 @@ A Parte 3 do questionário é exibida só a gestores e a Parte 4 só a não gest
 
 ---
 
-## Limitações
-
-- *Survey* voluntário, com autosseleção; cortes transversais repetidos, sem trajetórias individuais.
-- Gênero binário; sem recortes interseccionais (raça, classe).
-- Faixas salariais **nominais**, sem correção pela inflação: comparações entre gêneros dentro do ano são válidas; o nível de renda entre anos não.
-- As perguntas sobre IA mudaram de enunciado em 2025; compare diferenças entre gêneros, não níveis entre anos.
-- No alvo salarial, *features* de IA respondidas só por gestores ou só por não gestores funcionam em parte como indicador de papel.
-- ΔF1 e gaps de equidade dependem de subgrupos femininos pequenos; os gaps de equidade não têm IC.
-
----
 
 ## Citação
 
