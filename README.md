@@ -26,7 +26,7 @@ jupyter lab state_of_data_genero.ipynb      # Run All
 
 **Dados.** O notebook lê `data/state_of_data_2021.csv` … `data/state_of_data_2025.csv`. A edição de 2025 não vem das fontes públicas usadas nas edições anteriores: o CSV está no repositório [`tomorrow`](https://github.com/julliebelmonte/tomorrow) em `data/raw/state_of_data_2025.csv`. Copie-o para `data/state_of_data_2025.csv` antes de rodar.
 
-**Reprodutibilidade.** Os resultados foram gerados com as versões de `requirements.txt`. **Não use pandas 3.x**: ele muda o tratamento de strings e de ausentes e altera os resultados da modelagem (por exemplo, o sinal do ΔF1 da ablação salarial). Com `scikit-learn==1.5.2`, `xgboost==2.1.4` e `SEED = 42`, uma nova execução reproduz as tabelas abaixo.
+**Reprodutibilidade.** Os resultados foram gerados com as versões de `requirements.txt`.
 
 ---
 
